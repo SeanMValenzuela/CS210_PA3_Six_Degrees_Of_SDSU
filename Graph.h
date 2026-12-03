@@ -31,6 +31,7 @@ public:
             Node<int>* current = adj_[i];
             while (current != nullptr) {
                 Node<int>* following = current->next;
+                delete current->data;
                 delete current;
                 current = following;
             }
@@ -54,7 +55,7 @@ public:
         }
         Node<int>* current = adj_[a];
         while (current != nullptr) {
-            if (current->data == b) {
+            if (*current->data == b) {
                 return true;
             }
             current = current->next;
@@ -73,8 +74,8 @@ public:
         }
         Node<int>* prevA = adj_[a];
         Node<int>* prevB = adj_[b];
-        Node<int>* currentA = new Node<int>(a);
-        Node<int>* currentB = new Node<int>(b);
+        Node<int>* currentA = new Node<int>(new int(a));
+        Node<int>* currentB = new Node<int>(new int(b));
         adj_[a] = currentB;
         adj_[a]->next = prevA;
         adj_[b] = currentA;

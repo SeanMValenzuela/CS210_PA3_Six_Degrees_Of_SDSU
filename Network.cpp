@@ -56,7 +56,7 @@ int Network::indexOf(const std::string& name) const {
 // TODO 6: make people_ an array of MAX_PEOPLE pointers, all nullptr.
 // graph_ needs room for MAX_PEOPLE vertices.
 Network::Network() : people_(nullptr), graph_(MAX_PEOPLE) {
-    people_ = new Node<Person>*[MAX_PEOPLE];
+    people_ = new Person*[MAX_PEOPLE];
     for (int i = 0; i < MAX_PEOPLE; i++) {
         people_[i] = nullptr;
     }
@@ -66,12 +66,7 @@ Network::Network() : people_(nullptr), graph_(MAX_PEOPLE) {
 // (graph_ and index_ clean up after themselves.)
 Network::~Network() {
     for (int i = 0; i < MAX_PEOPLE; i++) {
-        Node<Person>* current = people_[i];
-        while (current != nullptr) {
-            Node<Person>* following = current->next;
-            delete current;
-            current = following;
-        }
+        delete people_[i];
     }
     delete[] people_;
 }
@@ -99,7 +94,7 @@ bool Network::load(const std::string& fileName) {
         return false;
     }
     std::string line;
-    while (std::getline(file, line)) {
+    while (nextLine(file, line)) {
         if (line.starts_with("PERSON")) {
             std::stringstream ss(line);
             std::string command;
@@ -118,7 +113,7 @@ bool Network::load(const std::string& fileName) {
                 return false;
             }
             Person person(name, bio);
-            people_[vertex] = new Node<Person>(person);
+            people_[vertex] = new Person(person);
             index_[name] = vertex;
         }
         if (line.starts_with("FRIENDS")) {
@@ -164,7 +159,7 @@ void Network::bfs(int start, int* parent, int* dist) const {
         parent[i] = -1;
     }
     dist[start] = 0;
-    Queue<int> bfsQueue(MAX_PEOPLE);
+    Queue<int> bfsQueue;
     bfsQueue.enqueue(new int(start));
     while (!bfsQueue.isEmpty()) {
         int* dequeuedPointer = bfsQueue.dequeue();
@@ -173,10 +168,11 @@ void Network::bfs(int start, int* parent, int* dist) const {
         Node<int>* vertexNeighbors = graph_.neighbors(value);
         Node<int>* current = vertexNeighbors;
         while (current != nullptr) {
-            if (dist[current->data] == -1) {
-                dist[current->data] = dist[value] + 1;
-                parent[current->data] = value;
-                bfsQueue.enqueue(new int(current->data));
+            int neighbor = *current->data;
+            if (dist[neighbor] == -1) {
+                dist[neighbor] = dist[value] + 1;
+                parent[neighbor] = value;
+                bfsQueue.enqueue(new int(neighbor));
             }
             current = current->next;
         }
@@ -200,7 +196,7 @@ void Network::degreesOfSeparation(const std::string& a, const std::string& b) co
     int indexB = 0;
     for (int i = 0; i < MAX_PEOPLE; i++) {
         if (people_[i] != nullptr) {
-            if (people_[i]->data.getName() == a) {
+            if (people_[i]->getName() == a) {
                 found = true;
                 indexA = i;
                 break;
@@ -214,7 +210,7 @@ void Network::degreesOfSeparation(const std::string& a, const std::string& b) co
     found = false;
     for (int i = 0; i < MAX_PEOPLE; i++) {
         if (people_[i] != nullptr) {
-            if (people_[i]->data.getName() == b) {
+            if (people_[i]->getName() == b) {
                 found = true;
                 indexB = i;
                 break;
@@ -251,18 +247,18 @@ void Network::degreesOfSeparation(const std::string& a, const std::string& b) co
             int trackIndex = path[i];
             if (i == 0) {
                 if (people_[trackIndex] != nullptr) {
-                    std::cout << people_[trackIndex]->data.getName();
+                    std::cout << people_[trackIndex]->getName();
                 }
             } else {
                 if (people_[trackIndex] != nullptr) {
-                    std::cout << people_[trackIndex]->data.getName() << " -> ";
+                    std::cout << people_[trackIndex]->getName() << " -> ";
                 }
             }
         }
     }
     delete[] dist;
     delete[] parent;
-},
+}
 
 // TODO 11: suggest new friends for name: friends of friends who are not
 // already friends with name, and are not name.
@@ -280,7 +276,7 @@ void Network::suggestFriends(const std::string& name) const {
     int personIndex = 0;
     for (int i = 0; i < MAX_PEOPLE; i++) {
         if (people_[i] != nullptr) {
-            if (people_[i]->data.getName() == name) {
+            if (people_[i]->getName() == name) {
                 found = true;
                 personIndex = i;
                 break;
@@ -299,17 +295,17 @@ void Network::suggestFriends(const std::string& name) const {
         Node<int>* friendList = graph_.neighbors(personIndex);
         Node<int>* currentFriend = friendList;
         while (currentFriend != nullptr) {
-            Node<int>* friendsFriendList = graph_.neighbors(currentFriend->data);
+            Node<int>* friendsFriendList = graph_.neighbors(*currentFriend->data);
             Node<int>* friendOfFriend = friendsFriendList;
             while (friendOfFriend != nullptr) {
                 bool alreadyFriend = false;
-                if (friendOfFriend->data == personIndex) {
+                if (*friendOfFriend->data == personIndex) {
                     friendOfFriend = friendOfFriend->next;
                     continue;
                 }
                 Node<int>* friendOfOgFriend = friendList;
                 while (friendOfOgFriend != nullptr) {
-                    if (friendOfOgFriend->data == friendOfFriend->data) {
+                    if (*friendOfOgFriend->data == *friendOfFriend->data) {
                         friendOfOgFriend = friendOfOgFriend->next;
                         alreadyFriend = true;
                         break;
@@ -318,7 +314,7 @@ void Network::suggestFriends(const std::string& name) const {
                     }
                 }
                 if (!alreadyFriend) {
-                    mutuals[friendOfFriend->data] += 1;
+                    mutuals[*friendOfFriend->data] += 1;
                 }
                 friendOfFriend = friendOfFriend->next;
             }
@@ -327,7 +323,7 @@ void Network::suggestFriends(const std::string& name) const {
         bool mutualsFound = false;
         for (int i = 0; i < MAX_PEOPLE; i++) {
             if (mutuals[i] > 0) {
-                std::cout << people_[i]->data.getName() << " (" << mutuals[i] << " mutual)" << std::endl;
+                std::cout << people_[i]->getName() << " (" << mutuals[i] << " mutual)" << std::endl;
                 mutualsFound = true;
             }
         }
@@ -346,10 +342,9 @@ void Network::markGroup(int v, int* group, int groupNumber) const {
     group[v] = groupNumber;
     Node<int>* currentGroup = graph_.neighbors(v);
     while (currentGroup != nullptr) {
-        if (group[currentGroup->data] == 0) {
-            markGroup(currentGroup->data, group, groupNumber);
-            currentGroup = currentGroup->next;
-            continue;
+        int neighbor = *currentGroup->data;
+        if (group[neighbor] == 0) {
+            markGroup(neighbor, group, groupNumber);
         }
         currentGroup = currentGroup->next;
     }
@@ -391,9 +386,9 @@ void Network::friendGroups() const {
         for (int z = 0; z < MAX_PEOPLE; z++) {
             if (people_[z] != nullptr && group[z] == i + 1) {
                 if (alreadyPrintFirst) {
-                    std::cout << ", " << people_[z]->data.getName();
+                    std::cout << ", " << people_[z]->getName();
                 } else {
-                    std::cout << people_[z]->data.getName();
+                    std::cout << people_[z]->getName();
                     alreadyPrintFirst = true;
                 }
             }
