@@ -1,1 +1,32 @@
-PERSON Me Replace this file with YOUR network. See Section 10 of the assignment.
+PERSON Grian Shy but prolific writer and poet
+PERSON Carlos Student from Spain invested in Irish culture
+PERSON Curley Loves to play hurling
+PERSON Deego Lived in France for a while
+PERSON Tom Knows how to play the fiddle and bagpipes
+PERSON Hayley Dyes her hair a different color everyday
+PERSON Taylor Likes to mess with guitar pedals
+PERSON Zac Has a bucket hat collection
+PERSON Alejandra Finds solace in the bass
+PERSON Paulina Indulges in all things fashion
+PERSON Daniela Dedicated NFL fan
+PERSON Mica A talented vocalist with a unique voice
+PERSON Matthew Experiments with synths and keyboards
+PERSON Claire Enjoys DJing on the side
+PERSON Faye Possesses a secret talent of yo-yoing
+
+FRIENDS Alejandra Deego
+FRIENDS Alejandra Paulina
+FRIENDS Carlos Curley
+FRIENDS Claire Faye
+FRIENDS Daniela Alejandra
+FRIENDS Daniela Paulina
+FRIENDS Deego Tom
+FRIENDS Grian Carlos
+FRIENDS Grian Hayley
+FRIENDS Hayley Matthew
+FRIENDS Hayley Mica
+FRIENDS Mica Claire
+FRIENDS Mica Matthew
+FRIENDS Paulina Tom
+FRIENDS Tom Zac
+FRIENDS Zac Taylor
