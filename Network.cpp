@@ -2,7 +2,6 @@
 #include <iostream>
 #include <fstream>
 #include <sstream>
-#include <vector>
 
 // ===================== GIVEN HELPERS (do not change) =====================
 
@@ -104,7 +103,7 @@ bool Network::load(const std::string& fileName) {
             std::string bio;
             ss >> std::ws;
             std::getline(ss, bio);
-            if (index_.find(name) != index_.end()) {
+            if (indexOf(name) != -1) {
                 std::cout << "Error: " << name << " is listed twice." << std::endl;
                 return false;
             }
@@ -124,18 +123,20 @@ bool Network::load(const std::string& fileName) {
             ss >> command;
             ss >> name1;
             ss >> name2;
-            if (index_.find(name1) == index_.end()) {
+            int indexA = indexOf(name1);
+            int indexB = indexOf(name2);
+            if (indexA == -1) {
                 std::cout << "Error: " << name1 << " is not in the network." << std::endl;
                 return false;
-            } else if (index_.find(name2) == index_.end()) {
+            } else if (indexB == -1) {
                 std::cout << "Error: " << name2 << " is not in the network." << std::endl;
                 return false;
             }
-            if (name1 == name2 || graph_.hasEdge(index_[name1], index_[name2])) {
-                std::cout << "Error: bad friendship " << name1 << " " << name2 << std::endl;
+            if (name1 == name2 || graph_.hasEdge(indexA, indexB)) {
+                std::cout << "Error: bad friendship " << name1 << " " << name2 << "." << std::endl;
                 return false;
             }
-            graph_.addEdge(index_[name1], index_[name2]);
+            graph_.addEdge(indexA, indexB);
         }
         if (!line.starts_with("PERSON") && !line.starts_with("FRIENDS")) {
             std::cout << "Error: unknown line: " << line << std::endl;
@@ -191,33 +192,12 @@ void Network::bfs(int start, int* parent, int* dist) const {
 //       Path: <a> -> <name> -> ... -> <b>
 //   Hint: parent[] walks the path BACKWARD, from b to a.
 void Network::degreesOfSeparation(const std::string& a, const std::string& b) const {
-    bool found = false;
-    int indexA = 0;
-    int indexB = 0;
-    for (int i = 0; i < MAX_PEOPLE; i++) {
-        if (people_[i] != nullptr) {
-            if (people_[i]->getName() == a) {
-                found = true;
-                indexA = i;
-                break;
-            }
-        }
-    }
-    if (!found) {
+    int indexA = indexOf(a);
+    int indexB = indexOf(b);
+    if (indexA == -1) {
         std::cout << "Error: " << a << " is not in the network." << std::endl;
         return;
-    }
-    found = false;
-    for (int i = 0; i < MAX_PEOPLE; i++) {
-        if (people_[i] != nullptr) {
-            if (people_[i]->getName() == b) {
-                found = true;
-                indexB = i;
-                break;
-            }
-        }
-    }
-    if (!found) {
+    } else if (indexB == -1) {
         std::cout << "Error: " << b << " is not in the network." << std::endl;
         return;
     }
@@ -230,31 +210,24 @@ void Network::degreesOfSeparation(const std::string& a, const std::string& b) co
     bfs(indexA, parent, dist);
     if (dist[indexB] == -1) {
         std::cout << a << " and " << b << " are not connected." << std::endl;
-        delete[] dist;
-        delete[] parent;
-        return;
     } else {
         std::cout << "Degrees of separation: " << dist[indexB] << std::endl;
         std::cout << "Path: ";
-        std::vector<int> path;
-        int curIndex = indexB;
-        while (parent[curIndex] != -1) {
-            path.push_back(curIndex);
-            curIndex = parent[curIndex];
+        int* path = new int[MAX_PEOPLE];
+        int length = 0;
+        int cur = indexB;
+        while (cur != -1) {
+            path[length++] = cur;
+            cur = parent[cur];
         }
-        path.push_back(curIndex);
-        for (int i = path.size() - 1; i >= 0; i--) {
-            int trackIndex = path[i];
-            if (i == 0) {
-                if (people_[trackIndex] != nullptr) {
-                    std::cout << people_[trackIndex]->getName();
-                }
-            } else {
-                if (people_[trackIndex] != nullptr) {
-                    std::cout << people_[trackIndex]->getName() << " -> ";
-                }
+        for (int i = length - 1; i >= 0; i--) {
+            std::cout << people_[path[i]]->getName();
+            if (i > 0) {
+                std::cout << " -> ";
             }
         }
+        std::cout << std::endl;
+        delete[] path;
     }
     delete[] dist;
     delete[] parent;
@@ -272,18 +245,8 @@ void Network::degreesOfSeparation(const std::string& a, const std::string& b) co
 //     If there are none, print:
 //         (none)
 void Network::suggestFriends(const std::string& name) const {
-    bool found = false;
-    int personIndex = 0;
-    for (int i = 0; i < MAX_PEOPLE; i++) {
-        if (people_[i] != nullptr) {
-            if (people_[i]->getName() == name) {
-                found = true;
-                personIndex = i;
-                break;
-            }
-        }
-    }
-    if (!found) {
+    int personIndex = indexOf(name);
+    if (personIndex == -1) {
         std::cout << "Error: " << name << " is not in the network." << std::endl;
         return;
     } else {
@@ -323,12 +286,12 @@ void Network::suggestFriends(const std::string& name) const {
         bool mutualsFound = false;
         for (int i = 0; i < MAX_PEOPLE; i++) {
             if (mutuals[i] > 0) {
-                std::cout << people_[i]->getName() << " (" << mutuals[i] << " mutual)" << std::endl;
+                std::cout << "  " << people_[i]->getName() << " (" << mutuals[i] << " mutual)" << std::endl;
                 mutualsFound = true;
             }
         }
         if (!mutualsFound) {
-            std::cout << "(none)" << std::endl;
+            std::cout << "  (none)" << std::endl;
         }
     }
 }
