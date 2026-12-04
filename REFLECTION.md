@@ -18,6 +18,8 @@ But the Jade path does not print despite Luz and Jade both being friends with Mi
 Degrees of separation uses BFS and not DFS, as BFS will guarantee to return the shortest path between two vertices, while DFS does not, making it the optimal choice when identifying how two vertices are connected.
 This is because BFS traverses level by level, while DFS traverses branch by branch, meaning BFS will reach everyone one step away before those two steps away, while DFS will go down as far as it can first before trying to reach the desired vertex.
 A network where DFS would print a longer path would be one where the target is reachable through two paths, one long route and one short one, and DFS takes the long route first due to its position in the chain order, so it explores it first.
+For a more specific example, take the path A-B, B-C, and A-C. 
+If B comes first in A's chain, DFS will go A->B->C, while BFS will go A->C.
 
 ### 4. Big O. With V people and E friendships, what is the Big O of one call to degreesOfSeparation? Your load looks up two names in index_ for every FRIENDS line. With P people and F friendships, what is the Big O of load on average? What would it be if every name landed in the same bucket?
 With V people and E friendships, the Big O of one call to degreesOfSeparation is O(V+E).
@@ -32,9 +34,10 @@ First, load tries to open the file passed through, which is O(1).
 Then, it checks if a person is already in the network, which runs in constant time O(1) as it simply checks whether or not the index of a given name is equal to -1, with -1 signifying its nonexistence.
 The index is constant time as indexOf does a hash-table lookup in index_, which is known as O(1) on average.
 Similarly, for checking if either name is in the network for a specific friendship, it uses the indexes of each given person and checks whether or not the indexes are equal to -1.
-When determining if a friendship is considered "bad", the program simply checks if the two names at hand are equal or if the two indexes have an edge, which is also in O(1) time (if treating hasEdge as constant due to it walking a short chain).
+When determining if a friendship is considered "bad", the program simply checks if the two names at hand are equal and calls hasEdge.
+hasEdge walks one person's friend chain, so it is fast when people have few friends, which is true in this network, making us treat it as constant time.
 Finally, when checking if a line is valid through the starting keyword, that is also O(1).
-By taking in consideration the fact that there are P people lines and F friendship lines in a given file, this means means an O(1) run time will either run in O(P) time for the PERSON lines or O(F) for the FRIENDS lines.
+By taking in consideration the fact that there are P people lines and F friendship lines in a given file, this means an O(1) run time will either run in O(P) time for the PERSON lines or O(F) for the FRIENDS lines.
 Adding them together, we get a final Big O of O(P+F).
 
 If every name landed in the same bucket, a single lookup of a specific name would cost O(P).
@@ -51,18 +54,64 @@ My network consists of various musical artists, including some of my favorite ba
 I tried to connect all members of a given band to one another, but when it was not feasible due to the assignment's requirements, I simply connected people if they were similar genres or played similar instruments.
 
 #### How are these people connected? (Degrees of separation)
-Ex: Grian & Faye,
-Path: Grian -> Hayley -> Mica -> Claire
+Ex: Grian & Faye  
+Path: Grian -> Hayley -> Mica -> Claire -> Faye
 
 #### Who should this person meet next? (Friend suggestions)
-Ex: Hayley,
-Friend suggestions for Hayley:
-    Carlos (1 mutual)
-    Claire (1 mutual)
+Ex: Alejandra  
+Friend suggestions for Alejandra:  
+    Tom (2 mutual)
 
 #### Which groups of people are connected to each other at all? (Friend groups)
-Group 1 (8): Grian, Carlos, Curley, Hayley, Mica, Matthew, Claire, Faye
+Group 1 (8): Grian, Carlos, Curley, Hayley, Mica, Matthew, Claire, Faye  
 Group 2 (7): Deego, Tom, Taylor, Zac, Alejandra, Paulina, Daniela
 
 I found it interesting how two vastly different artists I didn't think would be connected at all could still be connected through several mutual connections. 
 In a broader sense, it showed me how artists from different bands or backgrounds can still be linked through the music community.
+
+# Hash Report
+### Sample Network (sdsu_network.txt) :
+Names: 17  
+Buckets: 23  
+Load factor: 0.73913  
+Bucket 0: ## Ava Eli  
+Bucket 1: # Dani  
+Bucket 5: # Jade  
+Bucket 6: # Ivan  
+Bucket 7: # Milo  
+Bucket 8: # Priya  
+Bucket 9: # Luz  
+Bucket 11: ## Cruz Kai  
+Bucket 15: ### Ben Fatima Gus  
+Bucket 17: # Nia  
+Bucket 18: # Quinn  
+Bucket 21: ## Hana Omar  
+Longest chain: 3  
+
+### My Network (my_network.txt):
+Names: 15  
+Buckets: 23  
+Load factor: 0.652174  
+Bucket 0: # Tom  
+Bucket 2: # Mica  
+Bucket 3: ## Grian Hayley  
+Bucket 9: ## Curley Zac  
+Bucket 10: ## Deego Alejandra  
+Bucket 12: # Taylor  
+Bucket 15: # Paulina  
+Bucket 16: # Claire  
+Bucket 19: # Carlos  
+Bucket 20: # Faye  
+Bucket 21: # Matthew  
+Bucket 22: # Daniela  
+Longest chain: 2  
+
+#### Experiment
+As seen in the file experiment_network.txt, it took nine additional PERSON lines from my original network (as seen in my_network.txt) for the number of buckets to change. 
+Previously with fifteen PERSON lines, the number of buckets was twenty-three and the load factor was 0.652174.
+With the addition of eight PERSON lines, the number of buckets was still twenty-three but the load factor was now exactly 1.0, as the number of names now equaled the number of buckets, so 23/23 = 1.
+However, after the addition of an additional PERSON line (nine added in total now), the number of buckets finally changed, as it shot up to forty-seven and the load factor decreased to 0.510638.
+Adding an additional name made a total of twenty-four names, being greater than the number of buckets, and causing the load factor to go over 1.0 (24/23 = 1.04347826087).
+Because of this, rehashing must be done to the map in order to create a bigger bucket array, whose size is roughly double the old size, rounded to a prime.
+Twenty-three doubled turns out to be 46 and the next prime available is 47, which ends up being the new number of buckets.
+Then every name is moved into the new array, which costs O(n) once, but keeps chains short, essentially making lookups O(1) on average.
