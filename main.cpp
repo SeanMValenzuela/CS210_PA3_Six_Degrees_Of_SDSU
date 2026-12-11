@@ -30,6 +30,7 @@ int main(int argc, char* argv[]) {
     // ===================== PART 1: the network =====================
     // Uncomment this block once Graph and Network compile.
     // Do not change it.
+
      Network network;
      if (!network.load(argv[1])) {
          return 1;
